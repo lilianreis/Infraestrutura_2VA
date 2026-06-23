@@ -1,0 +1,499 @@
+:root {
+    --bg-color: #0b0f19;
+    --card-bg: rgba(22, 28, 45, 0.6);
+    --border-color: rgba(255, 255, 255, 0.08);
+    --primary: #3b82f6;
+    --primary-glow: rgba(59, 130, 246, 0.15);
+    --accent: #6366f1;
+    --text-main: #f3f4f6;
+    --text-muted: #9ca3af;
+    --code-bg: #1e293b;
+    --font-display: 'Outfit', sans-serif;
+    --font-sans: 'Plus Jakarta Sans', sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    line-height: 1.7;
+    overflow-x: hidden;
+    background-image: 
+        radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.08) 0%, transparent 40%);
+    background-attachment: fixed;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.badge {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.1) 100%);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-block;
+    margin-bottom: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 2.8rem);
+    font-weight: 800;
+    background: linear-gradient(to right, #ffffff, #93c5fd, #a5b4fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+    font-weight: 400;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* Layout responsivo em grid com minmax e prevenção de estiramento */
+.layout-wrapper {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+}
+
+.sidebar {
+    position: sticky;
+    top: 40px;
+    max-height: calc(100vh - 80px);
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 28px 24px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar h3 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 10px;
+    flex-shrink: 0; /* Mantém o cabeçalho fixo no tamanho dele */
+}
+
+.toc-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto; /* Rolagem apenas na lista */
+    flex-grow: 1;
+    padding-right: 4px; /* Espaço para a scrollbar */
+}
+
+/* Scrollbar ultrafina e discreta para a lista do sumário */
+.toc-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.toc-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.toc-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+}
+
+.toc-list::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
+}
+
+.toc-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    display: block;
+    line-height: 1.4;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+
+.toc-link:hover {
+    color: var(--primary);
+    background: rgba(59, 130, 246, 0.08);
+    transform: translateX(4px);
+}
+
+.doc-content {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    min-width: 0; /* Previne overflow de filhos flex */
+}
+
+.doc-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: clamp(20px, 4vw, 35px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    min-width: 0;
+}
+
+h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 4vw, 1.6rem);
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 20px;
+    border-left: 4px solid var(--primary);
+    padding-left: 12px;
+    line-height: 1.3;
+}
+
+h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.1rem, 3vw, 1.25rem);
+    font-weight: 600;
+    color: #ffffff;
+    margin-top: 24px;
+    margin-bottom: 12px;
+}
+
+p {
+    color: var(--text-muted);
+    font-size: 0.98rem;
+    margin-bottom: 16px;
+}
+
+strong {
+    color: #ffffff;
+}
+
+ul, ol {
+    margin-left: 20px;
+    margin-bottom: 16px;
+    color: var(--text-muted);
+}
+
+li {
+    margin-bottom: 8px;
+}
+
+/* Código Altamente Responsivo */
+pre {
+    background-color: var(--code-bg);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    margin: 16px 0;
+    max-width: 100%;
+}
+
+code {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.88rem;
+    color: #38bdf8;
+    word-break: break-word;
+}
+
+pre code {
+    color: #f8fafc;
+    background: none;
+    padding: 0;
+    word-break: normal;
+    white-space: pre;
+}
+
+/* Diagrama Mermaid Responsivo com Zoom */
+.mermaid-container {
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 24px 0;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    max-width: 100%;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+    cursor: zoom-in;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mermaid {
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+}
+
+.mermaid svg {
+    max-width: 100% !important;
+    height: auto !important;
+}
+
+/* Estado de Zoom ativado (Lightbox no Body) */
+.lightbox {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 10000;
+    background: rgba(11, 15, 25, 0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    cursor: zoom-out;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    box-sizing: border-box;
+}
+
+.lightbox.active {
+    display: flex;
+    animation: fadeIn 0.2s ease-out;
+}
+
+.lightbox-content {
+    max-width: 95%;
+    max-height: 90vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.lightbox-content svg {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 85vh !important;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Ajustes finos adicionais para contraste do texto dentro do SVG do Mermaid */
+.mermaid svg .node label {
+    font-family: var(--font-sans) !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+}
+
+.mermaid svg .cluster rect {
+    fill: rgba(30, 41, 59, 0.4) !important;
+    stroke: #4f46e5 !important;
+    stroke-width: 1.5px !important;
+}
+
+.mermaid svg .edgePaths .edgePath .path {
+    stroke: #60a5fa !important;
+    stroke-width: 2px !important;
+}
+
+/* Links */
+.links-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.btn-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    padding: 14px 20px;
+    border-radius: 12px;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    gap: 10px;
+}
+
+.btn-link span {
+    text-align: left;
+}
+
+.btn-link:hover {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.1) 100%);
+    border-color: var(--primary);
+    color: var(--primary);
+    transform: translateX(4px);
+}
+
+.member-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.member {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-weight: 500;
+}
+
+.member span {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+footer {
+    text-align: center;
+    margin-top: 60px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border-color);
+    padding-top: 24px;
+}
+
+/* Media Queries Avançadas para Fluidez */
+@media (max-width: 960px) {
+    .layout-wrapper {
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+    
+    .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        max-height: none;
+        padding: 14px 20px;
+        border-radius: 0 0 16px 16px;
+        margin-left: -20px;
+        margin-right: -20px;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+        background: rgba(11, 15, 25, 0.85);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .sidebar h3 {
+        display: none; /* Oculta o título "Sumário" no mobile para economizar espaço */
+    }
+
+    .toc-list {
+        flex-direction: row;
+        overflow-x: auto;
+        white-space: nowrap;
+        gap: 8px;
+        padding-bottom: 4px;
+        /* Oculta barra de rolagem padrão */
+        scrollbar-width: none; /* Firefox */
+    }
+
+    .toc-list::-webkit-scrollbar {
+        display: none; /* Chrome, Safari, Opera */
+    }
+
+    .toc-list li {
+        margin: 0;
+        flex-shrink: 0;
+    }
+
+    .toc-link {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-color);
+        padding: 8px 16px;
+        border-radius: 99px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #e5e7eb;
+    }
+
+    .toc-link:hover {
+        background: rgba(59, 130, 246, 0.15);
+        border-color: var(--primary);
+        color: #ffffff;
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 10px 12px 30px 12px;
+    }
+    
+    header {
+        margin-bottom: 25px;
+    }
+
+    .sidebar {
+        margin-left: -12px;
+        margin-right: -12px;
+        padding: 10px 16px;
+    }
+
+    .btn-link {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .btn-link svg {
+        align-self: flex-end;
+    }
+}

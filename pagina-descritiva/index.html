@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Página Descritiva — VA2 Infraestrutura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Scripts para renderizar o diagrama Mermaid e habilitar o zoom interativo -->
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'base',
+            themeVariables: {
+                background: '#0f172a',
+                primaryColor: '#1e293b',
+                primaryTextColor: '#f8fafc',
+                primaryBorderColor: '#3b82f6',
+                lineColor: '#60a5fa',
+                textColor: '#f8fafc',
+                mainBkg: '#1e293b',
+                nodeBorder: '#3b82f6',
+                nodeTextColor: '#f8fafc',
+                clusterBkg: 'rgba(59, 130, 246, 0.05)',
+                clusterBorder: '#4f46e5',
+                edgeColor: '#94a3b8',
+                titleColor: '#ffffff'
+            }
+        });
+
+        // Lógica de Zoom interativo (Lightbox no nível do Body)
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.querySelector('.mermaid-container');
+            const lightbox = document.getElementById('diagram-lightbox');
+            const lightboxContent = lightbox ? lightbox.querySelector('.lightbox-content') : null;
+
+            if (container && lightbox && lightboxContent) {
+                container.addEventListener('click', () => {
+                    // Copia o SVG gerado pelo Mermaid para dentro do Lightbox
+                    const svg = container.querySelector('svg');
+                    if (svg) {
+                        lightboxContent.innerHTML = svg.outerHTML;
+                        lightbox.classList.add('active');
+                    }
+                });
+
+                lightbox.addEventListener('click', () => {
+                    lightbox.classList.remove('active');
+                    lightboxContent.innerHTML = '';
+                });
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <span class="badge">Infraestrutura para SI — UEG</span>
+            <h1>Segunda Verificação de Aprendizagem (VA2)</h1>
+            <p class="subtitle">Documentação Técnica: Dokploy Local + Cloudflare Tunnel</p>
+        </header>
+
+        <!-- Informações da Equipe -->
+        <div class="member-info">
+            <div class="member">
+                Lilian Reis
+                <span>Discente — Sistemas de Informação (7º Período)</span>
+            </div>
+            <div class="member">
+                Matheus Henrique
+                <span>Discente — Sistemas de Informação (7º Período)</span>
+            </div>
+            <div class="member">
+                Prof. Guiliano Rangel Alves
+                <span>Docente — Disciplina de Infraestrutura</span>
+            </div>
+        </div>
+
+        <div class="layout-wrapper">
+            <!-- Sidebar / Sumário de Conteúdo (TOC) -->
+            <nav class="sidebar">
+                <h3>Sumário</h3>
+                <ul class="toc-list">
+                    <li><a href="#arquitetura" class="toc-link">1. Visão Geral da Arquitetura</a></li>
+                    <li><a href="#preparacao-linux" class="toc-link">2. Preparação do Servidor Linux</a></li>
+                    <li><a href="#seguranca-ufw" class="toc-link">3. Segurança e Firewall (UFW)</a></li>
+                    <li><a href="#instalacao-dokploy" class="toc-link">4. Instalação do Dokploy</a></li>
+                    <li><a href="#cookies-dokploy" class="toc-link">5. Segurança e Cookies do Dokploy</a></li>
+                    <li><a href="#cloudflare-tunnel" class="toc-link">6. Exposição via Cloudflare Tunnel</a></li>
+                    <li><a href="#nginx-descritiva" class="toc-link">7. Servidor Nginx (Página Descritiva)</a></li>
+                    <li><a href="#deploy-publicacao" class="toc-link">8. Deploy e Publicação da Aplicação</a></li>
+                    <li><a href="#links-status" class="toc-link">9. Links Úteis e Acessos Rápidos</a></li>
+                </ul>
+            </nav>
+
+            <!-- Conteúdo Principal da Documentação -->
+            <main class="doc-content">
+                <!-- Seção 1 -->
+                <section id="arquitetura" class="doc-section">
+                    <h2>1. Visão Geral da Arquitetura</h2>
+                    <p>Esta documentação detalha a implementação de um ambiente de servidor Linux local configurado com
+                        orquestração de contêineres e disponibilizado de forma pública na internet. Devido a limitações
+                        comuns no provisionamento do <em>Oracle Cloud Infrastructure (OCI)</em>, optou-se pela solução
+                        de <strong>Virtualização Local associada à exposição de serviços via túneis seguros do
+                            Cloudflare (Cloudflare Tunnel)</strong>.</p>
+
+                    <p>Abaixo, a representação da arquitetura lógica implementada:</p>
+                    <div class="mermaid-container">
+                        <pre class="mermaid">
+graph TD
+    subgraph Internet ["Acesso Público (Internet)"]
+        PublicUser["Usuário / Desenvolvedor"]
+        GitHub["GitHub Webhooks"]
+    end
+
+    subgraph CloudflareCloud ["Nuvem Cloudflare"]
+        TunnelEntry["*.trycloudflare.com"]
+    end
+
+    subgraph LocalVM ["Servidor VM Ubuntu Server (Local)"]
+        direction TB
+        subgraph HostFirewall ["Firewall UFW"]
+            direction TB
+            PortSSH["Porta 22 (SSH)"]
+            PortHTTP["Porta 80/443 (Traefik)"]
+            PortProxy["Porta 8080 (Nginx)"]
+            PortApp["Porta 8081 (App Host)"]
+            PortSSH ~~~ PortHTTP ~~~ PortProxy ~~~ PortApp
+        end
+
+        subgraph DockerSwarm ["Orquestração Docker & Docker Swarm"]
+            direction TB
+            Dokploy["Dokploy Panel (Porta 3000)"]
+            Nginx["Nginx Web Server (Porta 8080)"]
+            Traefik["Traefik Proxy (Porta 80/443)"]
+            Dokploy ~~~ Nginx ~~~ Traefik
+            
+            subgraph AppStack ["Stack da Aplicação"]
+                direction TB
+                AppBackend["Backend (Java Spring - Port 8081)"]
+                AppDatabase[(PostgreSQL DB)]
+                VolumeDB[("Volume Persistente (pgdata)")]
+                AppBackend ~~~ AppDatabase ~~~ VolumeDB
+            end
+        end
+        
+        Cloudflared["Agente Cloudflared"]
+        HostFirewall ~~~ Cloudflared
+    end
+
+    PublicUser -->|HTTPS| TunnelEntry
+    GitHub -->|HTTPS Webhook| TunnelEntry
+    TunnelEntry -->|Túnel Seguro de Saída| Cloudflared
+    Cloudflared -->|localhost:3000| Dokploy
+    Cloudflared -->|localhost:8080| Nginx
+    Cloudflared -->|localhost:8081| AppBackend
+    AppBackend --> AppDatabase
+    AppDatabase --- VolumeDB
+                        </pre>
+                    </div>
+                </section>
+
+                <!-- Seção 2 -->
+                <section id="preparacao-linux" class="doc-section">
+                    <h2>2. Preparação do Servidor Linux (Infraestrutura Base)</h2>
+                    <h3>2.1 Virtualização da Máquina</h3>
+                    <p>O ambiente operacional de suporte foi provisionado utilizando o hypervisor
+                        <strong>VirtualBox</strong> com o seguinte perfil técnico:</p>
+                    <ul>
+                        <li><strong>Sistema Operacional:</strong> Ubuntu Server 24.04 LTS (64-bit)</li>
+                        <li><strong>Memória RAM:</strong> 2 GB</li>
+                        <li><strong>Armazenamento:</strong> 50 GB de Disco Rígido Dinâmico</li>
+                        <li><strong>Rede:</strong> Interface configurada em modo <strong>Bridge Adapter</strong> (para
+                            obtenção de um IP dinâmico atribuído pelo DHCP da rede local física).</li>
+                    </ul>
+
+                    <h3>2.2 Conexão SSH</h3>
+                    <p>O acesso remoto à VM Linux foi estabelecido utilizando o cliente <strong>PuTTY</strong> a partir
+                        da máquina hospedeira Windows:</p>
+                    <ol>
+                        <li>No campo <strong>Host Name (or IP address)</strong>, inseriu-se o
+                            <code>&lt;IP_DA_VM&gt;</code>.</li>
+                        <li>A porta configurada foi a padrão <strong>22</strong> com a opção de conexão
+                            <strong>SSH</strong>.</li>
+                        <li>Clicou-se em <strong>Open</strong> e realizou-se a autenticação informando o usuário
+                            <code>server</code> e a respectiva senha configurada.</li>
+                    </ol>
+
+                    <h3>2.3 Atualização de Pacotes e Dependências Iniciais</h3>
+                    <p>Realizou-se a atualização completa da árvore de pacotes do Ubuntu e a instalação de utilitários
+                        cruciais para a manipulação de dados e scripts:</p>
+                    <pre><code>sudo apt update && sudo apt upgrade -y
+sudo apt install -y curl wget git unzip software-properties-common</code></pre>
+                </section>
+
+                <!-- Seção 3 -->
+                <section id="seguranca-ufw" class="doc-section">
+                    <h2>3. Segurança e Firewall (UFW)</h2>
+                    <p>Para assegurar o tráfego correto e proteger a VM contra conexões espúrias na rede local, foi
+                        configurado o firewall padrão do Ubuntu (<em>Uncomplicated Firewall - UFW</em>), permitindo
+                        portas seletivas:</p>
+                    <pre><code># Ativação do firewall
+sudo ufw enable
+
+# Regras de liberação
+sudo ufw allow 22/tcp     # SSH (Acesso remoto)
+sudo ufw allow 80/tcp     # HTTP (Traefik/Dokploy)
+sudo ufw allow 443/tcp    # HTTPS (Traefik/Dokploy)
+sudo ufw allow 3000/tcp   # Porta Nativa do Painel Administrativo Dokploy
+sudo ufw allow 8080/tcp   # Porta Alternativa para Nginx (Página Descritiva)
+sudo ufw allow 8081/tcp   # Porta de Acesso Direto ao Backend</code></pre>
+                </section>
+
+                <!-- Seção 4 -->
+                <section id="instalacao-dokploy" class="doc-section">
+                    <h2>4. Instalação e Configuração do Dokploy</h2>
+                    <p>O Dokploy foi adotado como o orquestrador principal e painel de gerenciamento do ciclo de deploy.
+                    </p>
+                    <h3>4.1 Script de Instalação Automatizada</h3>
+                    <p>A instalação foi efetuada de forma simplificada por meio do assistente oficial do Dokploy, que
+                        gerencia a instalação de dependências como Docker, Docker Compose e configura o Docker Swarm
+                        (necessário para o Traefik interno do painel):</p>
+                    <pre><code>curl -sSL https://dokploy.com/install.sh | sh</code></pre>
+                    <h3>4.2 Acesso Administrativo Inicial</h3>
+                    <p>Após o encerramento do script, o painel ficou acessível localmente através da porta
+                        <code>3000</code>. O primeiro acesso exige a criação de credenciais mestres (E-mail e Senha)
+                        para administração do Dokploy.</p>
+                </section>
+
+                <!-- Seção 5 -->
+                <section id="cookies-dokploy" class="doc-section">
+                    <h2>5. Configurações de Segurança e Cookies do Dokploy</h2>
+                    <p>Ao utilizar túneis e redirecionamentos reversos sem SSL configurado na origem (apenas
+                        criptografados pelo Cloudflare na ponta de entrada), é comum que o painel Dokploy recuse a
+                        autenticação devido à flag <code>Secure</code> aplicada aos cookies de autenticação
+                        (Better-Auth).</p>
+                    <p>Para contornar o problema e permitir logins estáveis, aplicou-se a seguinte atualização no
+                        container do Dokploy para aceitar requisições originárias de URLs alternativas/túneis:</p>
+                    <pre><code>docker service update \
+  --env-add BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3000,https://&lt;URL_DO_TUNNEL_CLOUDFLARE&gt;.trycloudflare.com \
+  --env-add BETTER_AUTH_URL=https://&lt;URL_DO_TUNNEL_CLOUDFLARE&gt;.trycloudflare.com \
+  dokploy</code></pre>
+                </section>
+
+                <!-- Seção 6 -->
+                <section id="cloudflare-tunnel" class="doc-section">
+                    <h2>6. Exposição Pública via Cloudflare Tunnel</h2>
+                    <p>Utilizou-se o <strong>Cloudflare Quick Tunnels</strong> (<code>cloudflared</code>) para expor os
+                        serviços internos sem a necessidade de redirecionamento de portas (port forwarding) no roteador
+                        doméstico ou IP público estático.</p>
+                    <h3>6.1 Instalação do Cliente Cloudflared</h3>
+                    <pre><code>curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
+echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' | sudo tee /etc/apt/sources.list.d/cloudflared.list
+sudo apt-get update && sudo apt-get install cloudflared</code></pre>
+                    <h3>6.2 Execução Concorrente dos Túneis</h3>
+                    <p>Para manter os túneis rodando simultaneamente sem interrupções, optou-se pela duplicação de
+                        sessões ativas no cliente SSH (<strong>PuTTY</strong>). Para cada serviço exposto, uma
+                        conexão/janela separada foi aberta e mantida ativa executando o respectivo comando:</p>
+                    <ul>
+                        <li><strong>Sessão 1 (Painel Dokploy):</strong>
+                            <pre><code>cloudflared tunnel --url http://localhost:3000</code></pre>
+                        </li>
+                        <li><strong>Sessão 2 (Página Descritiva - Nginx):</strong>
+                            <pre><code>cloudflared tunnel --url http://localhost:8080</code></pre>
+                        </li>
+                        <li><strong>Sessão 3 (Aplicação Web - Backend):</strong>
+                            <pre><code>cloudflared tunnel --url http://localhost:8081</code></pre>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- Seção 7 -->
+                <section id="nginx-descritiva" class="doc-section">
+                    <h2>7. Servidor de Página Descritiva (Nginx)</h2>
+                    <p>De acordo com o <strong>Item 3.3</strong> e <strong>Item 7.1</strong> do edital, foi configurada
+                        uma página estática HTML servida pelo Nginx.</p>
+                    <h3>7.1 Arquivos da Página Estática</h3>
+                    <p>A página descritiva atual e seu respectivo CSS foram implantados no diretório
+                        <code>/var/www/descritiva/</code>.</p>
+                    <h3>7.2 Configuração do Servidor Nginx (Porta 8080)</h3>
+                    <p>Como o Traefik (instalado pelo Dokploy) retém o tráfego da porta 80, o Nginx foi reconfigurado
+                        para responder na porta <strong>8080</strong>:</p>
+                    <pre><code># Arquivo: /etc/nginx/sites-available/descritiva
+server {
+    listen 8080;
+    server_name _;
+
+    root /var/www/descritiva;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}</code></pre>
+                    <pre><code># Ativação do site e desativação da configuração padrão
+sudo ln -s /etc/nginx/sites-available/descritiva /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+
+# Reinício do Nginx
+sudo nginx -t
+sudo systemctl restart nginx</code></pre>
+                </section>
+
+                <!-- Seção 8 -->
+                <section id="deploy-publicacao" class="doc-section">
+                    <h2>8. Ciclo de Deploy e Publicação da Aplicação</h2>
+                    <p>A stack publicada consiste em um backend <strong>Java Spring Boot</strong>, orquestrado
+                        conjuntamente com um banco de dados <strong>PostgreSQL</strong> por meio de um arquivo Docker
+                        Compose gerenciado no painel do Dokploy.</p>
+
+                    <h3>8.1 Dockerfile da Aplicação (Caminho relativo: <code>/backend/Dockerfile</code>)</h3>
+                    <pre><code># Etapa 1: Build com Maven
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+
+# Copia os arquivos de dependências primeiro (cache de camadas)
+COPY backend/pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Copia o código-fonte e compila
+COPY backend/src ./src
+RUN mvn clean package -DskipTests -B
+
+# Etapa 2: Imagem final leve (apenas JRE)
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+# Copia o JAR gerado
+COPY --from=build /app/target/*.jar app.jar
+
+# Porta padrão do Spring Boot
+EXPOSE 8080
+
+# Inicia a aplicação
+ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre>
+
+                    <h3>8.2 Docker Compose de Implantação (Caminho relativo: <code>/docker-compose.yml</code>)</h3>
+                    <pre><code>version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+    ports:
+      - "8081:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/${DB_NAME}
+      - SPRING_DATASOURCE_USERNAME=${DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_PROFILES_ACTIVE=prod
+      - APP_JWT_SECRET=${APP_JWT_SECRET}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - WHATSAPP_VERIFY_TOKEN=${WHATSAPP_VERIFY_TOKEN}
+      - WHATSAPP_ACCESS_TOKEN=${WHATSAPP_ACCESS_TOKEN}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:</code></pre>
+
+                    <h3>8.3 Integração com GitHub Webhooks (CI/CD Automático)</h3>
+                    <ol>
+                        <li>No Dokploy, o repositório GitHub foi conectado via autenticação OAuth.</li>
+                        <li>Criou-se um serviço do tipo <strong>Compose</strong> apontando para o arquivo
+                            <code>./docker-compose.yml</code> da branch ativa.</li>
+                        <li>Copiou-se a <strong>URL do Webhook</strong> de deploy fornecida pelo Dokploy.</li>
+                        <li>No repositório GitHub, a URL foi cadastrada em <strong>Settings &rarr; Webhooks</strong> com
+                            o tipo <code>application/json</code> ativado para eventos de <code>push</code>.</li>
+                        <li>Qualquer alteração no código enviada ao repositório agora dispara o rebuild e o redeploy
+                            imediato e automatizado da aplicação.</li>
+                    </ol>
+                </section>
+
+                <!-- Seção 9 -->
+                <section id="links-status" class="doc-section">
+                    <h2>9. Links Úteis e Acessos Rápidos</h2>
+                    <div class="links-group">
+                        <a href="https://github.com/lilianreis/ControleFinanceiro" target="_blank" class="btn-link">
+                            <span>Repositório Original da Aplicação (Controle Financeiro)</span>
+                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14">
+                                </path>
+                            </svg>
+                        </a>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <footer>
+            Universidade Estadual de Goiás (UEG) • Anápolis - GO, 2026
+        </footer>
+    </div>
+
+    <!-- Lightbox para zoom do diagrama -->
+    <div id="diagram-lightbox" class="lightbox">
+        <div class="lightbox-content"></div>
+    </div>
+</body>
+
+</html>
